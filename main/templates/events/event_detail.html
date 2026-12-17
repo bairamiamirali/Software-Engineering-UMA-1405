@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }} | کارگاه‌پلاس{% endblock %}
+{% block meta_description %}{{ event.description|truncatewords:25 }}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+    {% if event.poster %}
+        <img src="{{ event.poster.url }}" alt="{{ event.title }}" class="w-full h-72 object-cover">
+    {% endif %}
+
+    <div class="p-8">
+        <div class="flex flex-wrap gap-2 mb-4">
+            {% for cat in event.categories.all %}
+                <span class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full font-medium">{{ cat.cname }}</span>
+            {% endfor %}
+        </div>
+
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ event.title }}</h1>
+        <p class="text-gray-700 leading-relaxed mb-6">{{ event.description }}</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-xl text-sm mb-6">
+            <div><span class="text-gray-500">زمان برگزاری:</span> <strong>{{ event.date|date:"Y/m/d - H:i" }}</strong></div>
+            <div><span class="text-gray-500">ظرفیت باقی‌مانده:</span> <strong>{{ event.get_remaining_capacity }} از {{ event.capacity }}</strong></div>
+            <div>
+                <span class="text-gray-500">مدرسین:</span>
+                <strong>
+                    {% for tutor in event.tutors.all %}
+                        {{ tutor.first_name }} {{ tutor.last_name }}{% if not forloop.last %}، {% endif %}
+                    {% endfor %}
+                </strong>
+            </div>
+        </div>
+
+        {% if is_registered %}
+            <span class="inline-block bg-green-100 text-green-800 px-5 py-2.5 rounded-lg text-sm font-bold">✓ شما در این کارگاه ثبت‌نام کرده‌اید</span>
+        {% elif event.is_full %}
+            <span class="inline-block bg-red-100 text-red-700 px-5 py-2.5 rounded-lg text-sm font-bold">ظرفیت تکمیل است</span>
+        {% else %}
+            <a href="#" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-sm font-bold transition">
+                ثبت‌نام در کارگاه (فاز ۴)
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+    <h2 class="text-xl font-bold text-gray-900 mb-4">نظرات و امتیازات شرکت‌کنندگان</h2>
+    <div class="space-y-4">
+        {% for fb in feedbacks %}
+            <div class="border-b border-gray-100 pb-4 last:border-0">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-bold text-sm text-gray-800">{{ fb.student.username }}</span>
+                    <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">امتیاز: {{ fb.rate }}/5</span>
+                </div>
+                <p class="text-sm text-gray-600">{{ fb.comment }}</p>
+            </div>
+        {% empty %}
+            <p class="text-sm text-gray-500">هنوز نظری برای این کارگاه ثبت نشده است.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
