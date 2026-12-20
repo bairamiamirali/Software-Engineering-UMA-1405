@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">کارگاه‌های من</h1>
+        <a href="{% url 'event_list' %}" class="text-indigo-600 hover:underline text-sm font-medium">
+            مشاهده همه کارگاه‌ها
+        </a>
+    </div>
+
+    {% if registrations %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for reg in registrations %}
+                <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800 mb-2">{{ reg.event.title }}</h2>
+                        <p class="text-sm text-gray-600 mb-3">{{ reg.event.description|truncatewords:18 }}</p>
+                        <div class="text-xs text-gray-500 space-y-1">
+                            <p>زمان: {{ reg.event.date|date:"Y/m/d - H:i" }}</p>
+                            <p>مکان: {{ reg.event.location }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                        <a href="{% url 'event_detail' reg.event.pk %}" class="text-indigo-600 hover:underline text-sm font-medium">
+                            مشاهده جزئیات
+                        </a>
+                        <form method="post" action="{% url 'unregister_event' reg.event.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="text-red-600 hover:text-red-800 text-sm font-medium">
+                                لغو ثبت‌نام
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white border border-gray-200 rounded-xl p-8 text-center">
+            <p class="text-gray-600 mb-4">شما هنوز در هیچ کارگاهی ثبت‌نام نکرده‌اید.</p>
+            <a href="{% url 'event_list' %}" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition">
+                مرور کارگاه‌ها
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

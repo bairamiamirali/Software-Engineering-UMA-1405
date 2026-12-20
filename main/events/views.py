@@ -1,6 +1,10 @@
 from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Event, Category, Registration
+from django.contrib.auth import login, logout
+from django.contrib.auth.forms import AuthenticationForm
+from .forms import StudentSignUpForm, TutorSignUpForm, EventForm
 
 
 def event_list(request):
@@ -45,3 +49,141 @@ def event_detail(request, pk):
 def placeholder_view(request):
     messages.info(request, "این بخش در فاز بعدی پیاده‌سازی می‌شود.")
     return redirect('event_list')
+
+
+
+def register_view(request):
+    role = request.GET.get('role', 'student')
+    FormClass = TutorSignUpForm if role == 'tutor' else StudentSignUpForm
+
+    if request.method == 'POST':
+        form = FormClass(request.POST)
+        if form.is_valid():
+            user = form.save()   
+            login(request, user) 
+            return redirect('event_list')
+    else:
+        form = FormClass()
+
+    return render(request, 'events/register.html', {'form': form, 'role': role})
+
+
+def login_view(request):
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            return redirect('event_list')
+    else:
+        form = AuthenticationForm()
+
+    return render(request, 'events/login.html', {'form': form})
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('event_list')
+
+
+
+
+
+
+
+
+
+
+@login_required
+def register_event(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+
+    if not hasattr(request.user, 'student'):
+        messages.error(request, 'فقط دانشجویان می‌توانند در کارگاه‌ها ثبت‌نام کنند.')
+        return redirect('event_detail', pk=pk)
+
+    student = request.user.student
+    
+    if Registration.objects.filter(student=student, event=event).exists():
+        messages.warning(request, 'شما قبلاً در این کارگاه ثبت‌نام کرده‌اید.')
+    elif event.registrations.count() >= event.capacity:
+        messages.error(request, 'ظرفیت این کارگاه تکمیل شده است.')
+    else:
+        Registration.objects.create(student=student, event=event)
+        messages.success(request, 'ثبت‌نام شما با موفقیت انجام شد.')
+
+    return redirect('event_detail', pk=pk)
+
+
+@login_required
+def unregister_event(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+
+    if hasattr(request.user, 'student'):
+        Registration.objects.filter(student=request.user.student, event=event).delete()
+        messages.success(request, 'ثبت‌نام شما با موفقیت لغو شد.')
+
+    return redirect('event_detail', pk=pk)
+
+
+@login_required
+def dashboard(request):
+    if hasattr(request.user, 'tutor'):
+        my_events = Event.objects.filter(tutors=request.user.tutor)
+        return render(request, 'events/tutor_dashboard.html', {'events': my_events})
+
+    elif hasattr(request.user, 'student'):
+        my_registrations = Registration.objects.filter(student=request.user.student).select_related('event')
+        return render(request, 'events/student_dashboard.html', {'registrations': my_registrations})
+
+    return redirect('event_list')
+
+
+@login_required
+def event_create(request):
+    if not hasattr(request.user, 'tutor'):
+        messages.error(request, 'فقط مدرسان می‌توانند کارگاه جدید ایجاد کنند.')
+        return redirect('event_list')
+
+    if request.method == 'POST':
+        form = EventForm(request.POST)
+        if form.is_valid():
+            event = form.save()
+            event.tutors.add(request.user.tutor)
+            messages.success(request, 'کارگاه جدید با موفقیت ایجاد شد.')
+            return redirect('dashboard')
+    else:
+        form = EventForm()
+
+    return render(request, 'events/event_form.html', {'form': form, 'is_edit': False})
+
+
+@login_required
+def event_edit(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+
+    if not hasattr(request.user, 'tutor') or request.user.tutor not in event.tutors.all():
+        messages.error(request, 'شما اجازه ویرایش این کارگاه را ندارید.')
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = EventForm(request.POST, instance=event)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'تغییرات کارگاه ذخیره شد.')
+            return redirect('dashboard')
+    else:
+        form = EventForm(instance=event)
+
+    return render(request, 'events/event_form.html', {'form': form, 'is_edit': True})
+
+
+@login_required
+def event_delete(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+
+    if hasattr(request.user, 'tutor') and request.user.tutor in event.tutors.all():
+        if request.method == 'POST':
+            event.delete()
+            messages.success(request, 'کارگاه حذف شد.')
+    ')return redirect('dashboard

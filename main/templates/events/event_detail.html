@@ -32,14 +32,49 @@
             </div>
         </div>
 
-        {% if is_registered %}
-            <span class="inline-block bg-green-100 text-green-800 px-5 py-2.5 rounded-lg text-sm font-bold">✓ شما در این کارگاه ثبت‌نام کرده‌اید</span>
-        {% elif event.is_full %}
-            <span class="inline-block bg-red-100 text-red-700 px-5 py-2.5 rounded-lg text-sm font-bold">ظرفیت تکمیل است</span>
+        {% if user.is_authenticated %}
+            {% if user.student %}
+                {% if is_registered %}
+                    <div class="flex items-center gap-4">
+                        <span class="inline-block bg-green-100 text-green-800 px-5 py-2.5 rounded-lg text-sm font-bold">
+                            ✓ شما در این کارگاه ثبت‌نام کرده‌اید
+                        </span>
+                        <form method="post" action="{% url 'unregister_event' event.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                                لغو ثبت‌نام
+                            </button>
+                        </form>
+                    </div>
+                {% elif event.is_full %}
+                    <span class="inline-block bg-red-100 text-red-700 px-5 py-2.5 rounded-lg text-sm font-bold">
+                        ظرفیت تکمیل است
+                    </span>
+                {% else %}
+                    <form method="post" action="{% url 'register_event' event.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-sm font-bold transition">
+                            ثبت‌نام در کارگاه
+                        </button>
+                    </form>
+                {% endif %}
+            {% elif user.tutor and user.tutor in event.tutors.all %}
+                <div class="flex items-center gap-3">
+                    <a href="{% url 'event_edit' event.pk %}" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                        ویرایش کارگاه
+                    </a>
+                </div>
+            {% endif %}
         {% else %}
-            <a href="#" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-sm font-bold transition">
-                ثبت‌نام در کارگاه (فاز ۴)
-            </a>
+            {% if event.is_full %}
+                <span class="inline-block bg-red-100 text-red-700 px-5 py-2.5 rounded-lg text-sm font-bold">
+                    ظرفیت تکمیل است
+                </span>
+            {% else %}
+                <a href="{% url 'login' %}" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-sm font-bold transition">
+                    برای ثبت‌نام وارد شوید
+                </a>
+            {% endif %}
         {% endif %}
     </div>
 </div>

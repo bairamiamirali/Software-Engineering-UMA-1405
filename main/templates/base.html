@@ -11,7 +11,7 @@
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
     </style>
-</head>1
+</head>
 <body class="bg-gray-50 text-gray-800 flex flex-col min-h-screen">
 
     <header class="bg-white shadow-sm sticky top-0 z-40">
@@ -29,14 +29,14 @@
             <div class="flex items-center gap-3">
                 {% if user.is_authenticated %}
                     {% if user.tutor %}
-                        <a href="{% url 'create_event' %}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-4 py-2 rounded-lg transition">
+                        <a href="{% url 'event_create' %}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-4 py-2 rounded-lg transition">
                             + ایجاد رویداد جدید
                         </a>
-                        <a href="{% url 'tutor_dashboard' %}" class="text-gray-700 hover:text-indigo-600 text-sm font-medium px-2">
+                        <a href="{% url 'dashboard' %}" class="text-gray-700 hover:text-indigo-600 text-sm font-medium px-2">
                             پنل مدرس
                         </a>
                     {% elif user.student %}
-                        <a href="{% url 'my_events' %}" class="text-gray-700 hover:text-indigo-600 text-sm font-medium px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+                        <a href="{% url 'dashboard' %}" class="text-gray-700 hover:text-indigo-600 text-sm font-medium px-3 py-2 rounded-lg hover:bg-gray-100 transition">
                             کارگاه‌های من
                         </a>
                     {% endif %}
