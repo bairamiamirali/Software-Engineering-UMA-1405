@@ -1,10 +1,10 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import Event, Category, Registration
+from .models import Event, Category, Registration, Feedback
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
-from .forms import StudentSignUpForm, TutorSignUpForm, EventForm
+from .forms import StudentSignUpForm, TutorSignUpForm, EventForm, FeedbackForm
 
 
 def event_list(request):
@@ -13,6 +13,7 @@ def event_list(request):
     search_query = request.GET.get('q', '')
 
     events = Event.objects.all().order_by('-date')
+    
 
     if category_id:
         events = events.filter(categories__id=category_id)
@@ -23,7 +24,8 @@ def event_list(request):
         'events': events,
         'categories': categories,
         'selected_category': category_id,  
-        'search_query': search_query,      
+        'search_query': search_query,
+        
     }
     return render(request, 'events/event_list.html', context)
 
@@ -31,7 +33,7 @@ def event_list(request):
 def event_detail(request, pk):
     event = get_object_or_404(Event, pk=pk)
     feedbacks = event.feedbacks.all().order_by('-date')
-    
+    feedback_form = FeedbackForm()
     is_registered = False
     if request.user.is_authenticated and hasattr(request.user, 'student'):
         is_registered = Registration.objects.filter(
@@ -42,6 +44,7 @@ def event_detail(request, pk):
         'event': event,
         'feedbacks': feedbacks,
         'is_registered': is_registered,
+        'feedback_form': feedback_form,
     }
     return render(request, 'events/event_detail.html', context)
 
@@ -186,4 +189,36 @@ def event_delete(request, pk):
         if request.method == 'POST':
             event.delete()
             messages.success(request, 'کارگاه حذف شد.')
-    ')return redirect('dashboard
+    return redirect('dashboard')
+
+
+@login_required
+def add_feedback(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+
+    if not hasattr(request.user, 'student'):
+        messages.error(request, 'فقط دانشجویان می‌توانند نظر ثبت کنند.')
+        return redirect('event_detail', pk=pk)
+
+    student = request.user.student
+    is_registered = Registration.objects.filter(
+        event=event, student=student, status='registered'
+    ).exists()
+
+    if not is_registered:
+        messages.error(request, 'برای ثبت نظر باید ابتدا در این کارگاه ثبت‌نام کرده باشید.')
+        return redirect('event_detail', pk=pk)
+
+    if request.method == 'POST':
+        existing_feedback = Feedback.objects.filter(event=event, student=student).first()
+        form = FeedbackForm(request.POST, instance=existing_feedback)
+        if form.is_valid():
+            feedback = form.save(commit=False)
+            feedback.event = event
+            feedback.student = student
+            feedback.save()
+            messages.success(request, 'نظر شما با موفقیت ثبت شد.')
+        else:
+            messages.error(request, 'لطفاً امتیاز (بین ۱ تا ۵) و متن نظر را به درستی وارد کنید.')
+
+    return redirect('event_detail', pk=pk)

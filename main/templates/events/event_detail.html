@@ -81,6 +81,25 @@
 
 <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
     <h2 class="text-xl font-bold text-gray-900 mb-4">نظرات و امتیازات شرکت‌کنندگان</h2>
+    {% if user.is_authenticated and user.student and is_registered %}
+    <form method="post" action="{% url 'add_feedback' event.pk %}" class="mb-8 bg-gray-50 p-5 rounded-xl border border-gray-200 space-y-4">
+        {% csrf_token %}
+        <h3 class="text-sm font-bold text-gray-800">ثبت نظر و امتیاز شما</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-1">
+                <label class="block text-xs font-medium text-gray-700 mb-1">امتیاز (۱ تا ۵)</label>
+                {{ feedback_form.rate }}
+            </div>
+            <div class="md:col-span-3">
+                <label class="block text-xs font-medium text-gray-700 mb-1">متن نظر</label>
+                {{ feedback_form.comment }}
+            </div>
+        </div>
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+            ثبت نظر
+        </button>
+    </form>
+{% endif %}
     <div class="space-y-4">
         {% for fb in feedbacks %}
             <div class="border-b border-gray-100 pb-4 last:border-0">
