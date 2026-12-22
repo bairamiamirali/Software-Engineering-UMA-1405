@@ -5,7 +5,10 @@ from .models import Event, Category, Registration, Feedback
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from .forms import StudentSignUpForm, TutorSignUpForm, EventForm, FeedbackForm
-
+import json
+import os
+import requests
+from django.http import JsonResponse
 
 def event_list(request):
     categories = Category.objects.all()
@@ -222,3 +225,55 @@ def add_feedback(request, pk):
             messages.error(request, 'لطفاً امتیاز (بین ۱ تا ۵) و متن نظر را به درستی وارد کنید.')
 
     return redirect('event_detail', pk=pk)
+
+def ai_chat(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'فقط درخواست POST مجاز است.'}, status=405)
+
+    try:
+        data = json.loads(request.body)
+        user_message = data.get('message', '').strip()
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'فرمت داده نامعتبر است.'}, status=400)
+
+    if not user_message:
+        return JsonResponse({'reply': 'لطفاً پیام خود را بنویسید.'})
+
+    api_key = os.getenv('GEMINI_API_KEY')
+    if not api_key:
+        return JsonResponse({'reply': 'کلید API تنظیم نشده است.'}, status=500)
+
+    # گرفتن خلاصه‌ی کارگاه‌ها از دیتابیس برای دادن کانتکست به هوش مصنوعی
+    events = Event.objects.all()
+    if events.exists():
+        events_info = "\n".join([
+            f"- {e.title} | تاریخ: {e.date.strftime('%Y-%m-%d %H:%M')} | ظرفیت: {e.capacity}"
+            for e in events
+        ])
+    else:
+        events_info = "در حال حاضر هیچ کارگاهی ثبت نشده است."
+
+    system_prompt = f"""تو دستیار هوشمند یک پلتفرم ثبت‌نام کارگاه‌ها و رویدادهای دانشگاهی هستی.
+فقط به زبان فارسی، کوتاه، دقیق و صمیمی جواب بده.
+اطلاعات کارگاه‌های فعلی سایت:
+{events_info}
+
+سؤال کاربر: {user_message}"""
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key.strip()}"
+    payload = {
+        "contents": [
+            {
+                "parts": [{"text": system_prompt}]
+            }
+        ]
+    }
+
+    try:
+        response = requests.post(url, json=payload, timeout=20)
+        response.raise_for_status()
+        res_json = response.json()
+        reply = res_json['candidates'][0]['content']['parts'][0]['text']
+        return JsonResponse({'reply': reply})
+    except Exception as e:
+        return JsonResponse({'reply': f'خطا در ارتباط با هوش مصنوعی: {str(e)}'}, status=500)

@@ -115,7 +115,61 @@
             const chatWindow = document.getElementById('chat-window');
             chatWindow.classList.toggle('hidden');
         }
+
+        async function sendChatMessage(event) {
+        event.preventDefault();
+        const input = document.getElementById('chat-input');
+        const messagesBox = document.getElementById('chat-messages');
+        const userMessage = input.value.trim();
+
+        if (!userMessage) return;
+
+        // نمایش پیام کاربر
+        messagesBox.innerHTML += `
+            <div class="bg-indigo-600 text-white p-2.5 rounded-xl rounded-tl-none max-w-[85%] mr-auto">
+                ${userMessage}
+            </div>
+        `;
+        input.value = '';
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        // نمایش وضعیت در حال تایپ
+        const loadingId = 'loading-' + Date.now();
+        messagesBox.innerHTML += `
+            <div id="${loadingId}" class="bg-gray-200 text-gray-600 p-2.5 rounded-xl rounded-tr-none max-w-[85%] text-xs">
+                در حال بررسی کارگاه‌ها...
+            </div>
+        `;
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        try {
+            const response = await fetch('/ai/chat/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({ message: userMessage }),
+            });
+
+            const data = await response.json();
+            document.getElementById(loadingId)?.remove();
+
+            messagesBox.innerHTML += `
+                <div class="bg-indigo-100 text-indigo-900 p-2.5 rounded-xl rounded-tr-none max-w-[85%]">
+                    ${data.reply || 'خطایی رخ داد، دوباره تلاش کنید.'}
+                </div>
+            `;
+        } catch (error) {
+            document.getElementById(loadingId)?.remove();
+            messagesBox.innerHTML += `
+                <div class="bg-red-100 text-red-700 p-2.5 rounded-xl rounded-tr-none max-w-[85%]">
+                    ارتباط با سرور برقرار نشد.
+                </div>
+            `;
+        }
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
     </script>
-    {% block extra_js %}{% endblock %}
 </body>
 </html>
